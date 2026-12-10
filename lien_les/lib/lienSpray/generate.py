@@ -50,11 +50,22 @@ def write(path, text):
 
 
 def find_files(root, predicate):
-    hits = []
-    for d, _, files in os.walk(root):
+    """Real source files under root that match predicate.
+
+    A compiled OpenFOAM tree has an lnInclude/ folder in every library, holding
+    a link to each of the library's .H/.C files, so every file appears twice.
+    lnInclude/ is skipped, and any other link is counted once (by real path).
+    """
+    hits, seen = [], set()
+    for d, dirs, files in os.walk(root):
+        dirs[:] = [x for x in dirs if x != "lnInclude"]
         for f in files:
             p = os.path.join(d, f)
+            rp = os.path.realpath(p)
+            if rp in seen:
+                continue
             if predicate(p, f):
+                seen.add(rp)
                 hits.append(p)
     return sorted(hits)
 
