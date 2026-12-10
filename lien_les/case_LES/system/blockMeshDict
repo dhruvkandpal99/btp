@@ -26,17 +26,17 @@ FoamFile
 //   M1     1.00 mm     762 k   (default)
 //   M2     0.75 mm     1.8 M
 //
+// The last four numbers of each line are worked out by hand, NOT with #calc:
+// #calc compiles a small C++ program while blockMesh runs, and the PARAM Ganga
+// compute nodes cannot compile (no C system headers there).
+//   nx = nCore + 2*nOut,   nz = nCore + nzOut,   gIn = 1/gOut,   gzIn = 1/gzOut
+//
 // M0
-// nCore 53;  nOut 4;  gOut 2.456;  nzOut 7;  gzOut 3.111;
+// nCore 53;  nOut 4;  gOut 2.456;  nzOut 7;  gzOut 3.111;  nx 61;  nz 60;  gIn 0.407166;  gzIn 0.321440;
 // M1
-nCore 80;  nOut 6;  gOut 2.517;  nzOut 10;  gzOut 3.434;
+nCore 80;  nOut 6;  gOut 2.517;  nzOut 10;  gzOut 3.434;  nx 92;  nz 90;  gIn 0.397298;  gzIn 0.291206;
 // M2
-// nCore 107; nOut 8;  gOut 2.547;  nzOut 13;  gzOut 3.615;
-
-nx  #calc "$nCore + 2*$nOut";
-nz  #calc "$nCore + $nzOut";
-gIn #calc "1.0/$gOut";
-gzIn #calc "1.0/$gzOut";
+// nCore 107; nOut 8;  gOut 2.547;  nzOut 13;  gzOut 3.615;  nx 123; nz 120; gIn 0.392619;  gzIn 0.276625;
 
 scale 1;
 
