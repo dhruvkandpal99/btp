@@ -56,6 +56,14 @@ if [ "$NP" = "mesh" ]; then
     foamPostProcess -func writeCellVolumes -time 0 > log.writeCellVolumes 2>&1 \
         || echo "(writeCellVolumes failed - see log.writeCellVolumes; the mesh is still fine)"
     touch case.foam
+    # pictures + cell-size table for the report (needs ParaView's pvbatch on the PATH)
+    if command -v pvbatch > /dev/null 2>&1; then
+        pvbatch tools/mesh_snapshots.py . --label "L$LEVEL" > log.meshSnapshots 2>&1 \
+            && echo "mesh pictures and numbers: validation/mesh/" \
+            || echo "(mesh pictures failed - see log.meshSnapshots; the mesh is still fine)"
+    else
+        echo "(no pvbatch found - for the mesh pictures run: pvbatch tools/mesh_snapshots.py . --label L$LEVEL)"
+    fi
     echo "mesh done. Open case.foam in ParaView (see lien_les/README.md, 'Viewing the mesh')."
     exit 0
 fi

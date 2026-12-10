@@ -50,6 +50,7 @@ If `./Allrun` says "permission denied" after `git archive`, run `sh Allrun` or c
 | `case_LES/system/controlDict` | as case_G3, `writeInterval 1e-4` (16 frames) to keep 14 M-cell output manageable. |
 | `case_LES/0/nut` | Spalding wall function (needs no k). Other 0/ files unchanged. |
 | `case_LES/tools/make_cloudProperties.py` | case_G3's generator; defaults now `breakup lienKHRT`, `dispersion none`; adds `safeKHRT`/`lienKHRT` coefficient blocks. |
+| `case_LES/tools/mesh_snapshots.py` | mesh pictures and numbers for the report, the same for every level: `pvbatch tools/mesh_snapshots.py . --label L1` (run automatically by `./Allrun mesh` when `pvbatch` is found) → `validation/mesh/`: side_full.png, side_nozzle.png, top_z5mm.png (coloured by cell size, mm axes), mesh_stats.txt (checkMesh numbers + cells per size class), mesh_view.pvsm (File → Load State in ParaView). |
 | `case_LES/tools/timing_summary.py` | totals, cloud share, µs per parcel per step (fit), imbalance → `validation/timing_summary.txt` (`--plot` → `timing.png`). |
 | `ganga/env.sh` | `gcc/11.3.0 openmpi/4.1.3 cmake/3.21.7 python/python3.10.16` + OpenFOAM-14 bashrc (same toolchain as Ganga's openfoam/13). |
 | `ganga/build_openfoam14.sh` | ThirdParty + OpenFOAM `Allwmake -j 48` on a mini node. |
