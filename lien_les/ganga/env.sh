@@ -1,6 +1,27 @@
-# Common environment for every PARAM Ganga job and for building.
-# The same modules the admins used for openfoam/13; compile and run with the SAME set.
+# Common environment for every PARAM Ganga job AND for building.
+# Compile and run with this same file (the Ganga manual asks for the same
+# libraries at compile and run time):
 #   source ~/btp/lien_les/ganga/env.sh
-module purge
-module load gcc/11.3.0 openmpi/4.1.3 cmake/3.21.7 python/python3.10.16
-source "$HOME/OpenFOAM/OpenFOAM-14/etc/bashrc" ZOLTAN_TYPE=none   # Zoltan not used (decomposition = scotch)
+#
+# Everything comes from the conda env "of14" (make_conda_env.sh): gcc/g++
+# with their own C headers, flex, make, zlib and Open MPI. No modules are
+# used, so nothing depends on what is installed on a particular node.
+module purge 2>/dev/null
+source "${CONDA_DIR:-$HOME/miniforge3}/etc/profile.d/conda.sh"
+conda activate "${ENV_NAME:-of14}"
+
+# conda's compiler set-up exports these for other build systems; wmake and
+# Scotch set their own flags, so clear them to avoid surprises.
+unset CFLAGS CXXFLAGS CPPFLAGS LDFLAGS DEBUG_CFLAGS DEBUG_CXXFLAGS DEBUG_CPPFLAGS
+
+export CPATH="$CONDA_PREFIX/include"                    # zlib.h, mpi.h when compiling
+export LIBRARY_PATH="$CONDA_PREFIX/lib"                 # libz, libmpi when linking
+export LD_LIBRARY_PATH="$CONDA_PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"  # and when running
+
+if [ -r "$HOME/OpenFOAM/OpenFOAM-14/etc/bashrc" ]; then
+    # Zoltan not used (decomposition = scotch). MPI = the env's Open MPI
+    # (OpenFOAM's default WM_MPLIB=SYSTEMOPENMPI finds it through mpicc).
+    source "$HOME/OpenFOAM/OpenFOAM-14/etc/bashrc" ZOLTAN_TYPE=none
+else
+    echo "env.sh: no ~/OpenFOAM/OpenFOAM-14 yet (fine for test_compile.sh)"
+fi

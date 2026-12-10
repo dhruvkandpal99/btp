@@ -24,9 +24,12 @@ cd ~/btp/lien_les/lib/lienSpray && ./Allwmake          # -> $FOAM_USER_LIBBIN/li
 cd <run folder> && MESH_LEVEL=0 ./Allrun smoke          # 2 us serial check
 ```
 
-On Ganga (after OpenFOAM-14 is built with `ganga/build_openfoam14.sh`):
+On Ganga. Builds run as normal sbatch jobs: a conda environment brings its own compilers, C headers, flex and Open MPI, because the compute nodes have no C system headers.
 
 ```bash
+bash ~/btp/lien_les/ganga/make_conda_env.sh            # once, login node: download only (~1-2 GB)
+sbatch ~/btp/lien_les/ganga/test_compile.sh            # 5 min: compute node compiles? expect "ALL OK"
+sbatch ~/btp/lien_les/ganga/build_openfoam14.sh        # ~1 h on 48 cores (clone steps in the script header)
 sbatch ~/btp/lien_les/ganga/build_lienSpray.sh
 ~/btp/lien_les/ganga/new_run.sh les_L1                 # /scratch/$USER/runs/les_L1
 cd /scratch/$USER/runs/les_L1
@@ -52,9 +55,11 @@ If `./Allrun` says "permission denied" after `git archive`, run `sh Allrun` or c
 | `case_LES/tools/make_cloudProperties.py` | case_G3's generator; defaults now `breakup lienKHRT`, `dispersion none`; adds `safeKHRT`/`lienKHRT` coefficient blocks. |
 | `case_LES/tools/mesh_snapshots.py` | mesh pictures and numbers for the report, the same for every level: `pvbatch tools/mesh_snapshots.py . --label L1` (run automatically by `./Allrun mesh` when `pvbatch` is found) → `validation/mesh/`: side_full.png, side_nozzle.png, top_z5mm.png (coloured by cell size, mm axes), mesh_stats.txt (checkMesh numbers + cells per size class), mesh_view.pvsm (File → Load State in ParaView). |
 | `case_LES/tools/timing_summary.py` | totals, cloud share, µs per parcel per step (fit), imbalance → `validation/timing_summary.txt` (`--plot` → `timing.png`). |
-| `ganga/env.sh` | `gcc/11.3.0 openmpi/4.1.3 cmake/3.21.7 python/python3.10.16` + OpenFOAM-14 bashrc (same toolchain as Ganga's openfoam/13). |
-| `ganga/build_openfoam14.sh` | ThirdParty + OpenFOAM `Allwmake -j 48` on a mini node. |
-| `ganga/build_lienSpray.sh` | builds the library (8 cores, 30 min limit). |
+| `ganga/env.sh` | conda env `of14` (gcc/g++ 11 + sysroot with the C headers, flex, bison, make, zlib, Open MPI 4.1) + OpenFOAM-14 bashrc. Used for building and for every run. |
+| `ganga/build_openfoam14.sh` | ThirdParty (Scotch) + OpenFOAM `Allwmake -j 48` as an sbatch job on a mini node. |
+| `ganga/build_lienSpray.sh` | builds the library (sbatch, 8 cores, 30 min limit). |
+| `ganga/make_conda_env.sh` | once, on the login node: installs Miniforge in `~/miniforge3` and creates the env `of14`; picks the sysroot (2.17 or 2.28) from the node's glibc. |
+| `ganga/test_compile.sh` | 5-minute sbatch check: C, C++, flex, zlib and MPI compile and run on a compute node; lists Open MPI's network transports. |
 | `ganga/new_run.sh` | clean run folder on `/scratch` from the committed case (`git archive`), records the repo commit. |
 | `ganga/run_les.sh` | job script: `--exclusive`, `--bind-to core`, runs Allrun with `$SLURM_NTASKS`. |
 
