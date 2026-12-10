@@ -18,6 +18,10 @@ export CPATH="$CONDA_PREFIX/include"                    # zlib.h, mpi.h when com
 export LIBRARY_PATH="$CONDA_PREFIX/lib"                 # libz, libmpi when linking
 export LD_LIBRARY_PATH="$CONDA_PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"  # and when running
 
+# Open MPI: the old "openib" InfiniBand driver fails on Ganga's Mellanox mlx5
+# cards (harmless warning); switch it off. Between nodes Open MPI uses UCX.
+export OMPI_MCA_btl='^openib'
+
 if [ -r "$HOME/OpenFOAM/OpenFOAM-14/etc/bashrc" ]; then
     # Zoltan not used (decomposition = scotch). MPI = the env's Open MPI
     # (OpenFOAM's default WM_MPLIB=SYSTEMOPENMPI finds it through mpicc).
