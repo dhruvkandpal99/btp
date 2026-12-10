@@ -5,6 +5,6 @@
 d="/scratch/$USER/runs/$1"
 [ -e "$d" ] && { echo "$d already exists - pick another name"; exit 1; }
 mkdir -p "$d" && cd "$d" || exit 1
-git -C "$HOME/btp" archive HEAD lien_les/case_LES | tar -x --strip-components=2
-echo "created $d  (repo commit $(git -C "$HOME/btp" rev-parse --short HEAD))"
-git -C "$HOME/btp" rev-parse HEAD > REPO_COMMIT
+git --git-dir="$HOME/btp/.git" archive HEAD lien_les/case_LES | tar -x --strip-components=2
+echo "created $d  (repo commit $(git --git-dir="$HOME/btp/.git" rev-parse --short HEAD))"
+git --git-dir="$HOME/btp/.git" rev-parse HEAD > REPO_COMMIT
