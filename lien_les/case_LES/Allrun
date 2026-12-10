@@ -1,0 +1,91 @@
+#!/bin/sh
+# ECN Spray G3, LES as in Lien et al. 2024, on stock OpenFOAM v14 + liblienSpray
+#
+# usage:  MESH_LEVEL=<0..3> ./Allrun [nProcs | smoke | mesh]
+#
+#   MESH_LEVEL  finest cell   approx. cells   (estimates - checkMesh prints the real count)
+#       0        1.0 mm         0.76 M        base blockMesh only (quick tests)
+#       1        0.5 mm         3.6  M        + system/refineMeshDict.r1
+#       2        0.25 mm       13.1  M        + r2
+#       3        0.125 mm      14.2  M        + r3   (Lien: 125 um, 15 M)
+#
+#   ./Allrun 48       full run on 48 MPI ranks (sets numberOfSubdomains itself)
+#   ./Allrun smoke    serial, 2 us, catches dictionary/library errors (use MESH_LEVEL=0)
+#   ./Allrun mesh     mesh only + checkMesh + cell-size field 0/V for viewing
+#
+#   CLOUD_ARGS="..."  flags for tools/make_cloudProperties.py, e.g. --parcelsPerSecond 5e7
+#   KEEP_CLOUD=1      keep constant/cloudProperties as it is
+#   MPIRUN_FLAGS="--bind-to core"   extra mpirun options (set by ganga/run_les.sh)
+cd "$(dirname "$0")" || exit 1
+
+NP=${1:-4}
+LEVEL=${MESH_LEVEL:-1}
+
+run() {   # run <log> <command...>
+    log=$1; shift
+    echo "running: $*  > $log"
+    "$@" > "$log" 2>&1 || { echo "FAILED - see $log"; tail -20 "$log"; exit 1; }
+}
+
+if [ ! -f "$FOAM_USER_LIBBIN/liblienSpray.so" ]; then
+    echo "liblienSpray.so not found in \$FOAM_USER_LIBBIN - build lien_les/lib/lienSpray first (./Allwmake)"
+    exit 1
+fi
+
+if [ "${KEEP_CLOUD:-0}" != "1" ]; then
+    python3 tools/make_cloudProperties.py ${CLOUD_ARGS:-} || exit 1
+fi
+
+# ---- mesh: 1 mm base + nested cylinders, each halving the cell size ----
+run log.blockMesh blockMesh
+OVW=""; refineMesh -help 2>/dev/null | grep -q -- "-overwrite" && OVW="-overwrite"
+i=1
+while [ "$i" -le "$LEVEL" ]; do
+    cp system/refineMeshDict.r$i system/refineMeshDict
+    run log.refineMesh.r$i refineMesh $OVW
+    i=$((i + 1))
+done
+rm -f system/refineMeshDict
+[ -z "$OVW" ] && [ "$LEVEL" -gt 0 ] && echo "WARNING: refineMesh has no -overwrite; check constant/polyMesh"
+
+run log.checkMesh checkMesh
+echo "MESH_LEVEL=$LEVEL: $(grep -E '^ *cells:' log.checkMesh | head -1)"
+
+if [ "$NP" = "mesh" ]; then
+    # cell volume field 0/V: in ParaView colour a slice by V^(1/3) = cell size
+    foamPostProcess -func writeCellVolumes -time 0 > log.writeCellVolumes 2>&1 \
+        || echo "(writeCellVolumes failed - see log.writeCellVolumes; the mesh is still fine)"
+    touch case.foam
+    echo "mesh done. Open case.foam in ParaView (see lien_les/README.md, 'Viewing the mesh')."
+    exit 0
+fi
+
+if [ "$NP" = "smoke" ]; then
+    foamDictionary -entry endTime -set 2e-6 system/controlDict > /dev/null
+    foamRun > log.smoke 2>&1
+    status=$?
+    foamDictionary -entry endTime -set 1.56e-3 system/controlDict > /dev/null
+    if [ $status -ne 0 ]; then
+        echo "SMOKE FAILED - last lines of log.smoke:"
+        grep -E "^Time =|Current number of parcels|Floating|FOAM FATAL|keyword|Unknown" log.smoke | tail -15
+        exit 1
+    fi
+    grep -E "Current number of parcels|Current mass in system" log.smoke | tail -4
+    ls postProcessing/clouds/*/timing.csv 2>/dev/null && tail -3 postProcessing/clouds/*/timing.csv
+    echo "smoke test OK"
+    exit 0
+fi
+
+foamDictionary system/decomposeParDict -entry numberOfSubdomains -set "$NP" > /dev/null
+run log.decomposePar decomposePar -force
+echo "running: mpirun ${MPIRUN_FLAGS:-} -np $NP foamRun -parallel  > log.foamRun"
+mpirun ${MPIRUN_FLAGS:-} -np "$NP" foamRun -parallel > log.foamRun 2>&1 \
+    || { echo "FAILED - see log.foamRun"; exit 1; }
+run log.reconstructPar reconstructPar
+
+# ---- data for postprocess/g3_validate.py and the timing summary ----
+run log.writeCellCentres foamPostProcess -func writeCellCentres -time 0
+run log.foamToVTK        foamToVTK -ascii -useTimeName -noInternal
+python3 tools/timing_summary.py . > log.timing 2>&1 && cat log.timing
+
+echo "done. Now:  python3 <repo>/postprocess/g3_validate.py . --label \"LES L$LEVEL ...\""

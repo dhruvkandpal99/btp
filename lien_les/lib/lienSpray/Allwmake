@@ -1,0 +1,22 @@
+#!/bin/sh
+# Build liblienSpray into $FOAM_USER_LIBBIN.
+#   1. generate.py creates breakup/*.{H,C} and Make/{files,options} from the
+#      sourced OpenFOAM tree ($FOAM_SRC)
+#   2. wmake compiles the library
+# usage:  source ~/OpenFOAM/OpenFOAM-14/etc/bashrc && ./Allwmake [-j N]
+cd "$(dirname "$0")" || exit 1
+
+if [ -z "$FOAM_SRC" ] || [ -z "$FOAM_USER_LIBBIN" ]; then
+    echo "OpenFOAM environment not set: source OpenFOAM-14/etc/bashrc first"
+    exit 1
+fi
+
+python3 generate.py || exit 1
+wmake "$@" || exit 1
+
+if [ -f "$FOAM_USER_LIBBIN/liblienSpray.so" ]; then
+    echo "OK: $FOAM_USER_LIBBIN/liblienSpray.so"
+else
+    echo "build finished but liblienSpray.so is missing - check the wmake output"
+    exit 1
+fi

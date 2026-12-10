@@ -1,0 +1,33 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  =========                 |
+  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
+   \\    /   O peration     | Website:  https://openfoam.org
+    \\  /    A nd           | Version:  14
+     \\/     M anipulation  |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    location    "constant";
+    object      momentumTransport;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// LES as in Lien et al. 2024. Lien used the static sigma model (Nicoud 2011);
+// stock OpenFOAM v14 is not known to ship it - check with
+//     foamToC -search sigma
+// WALE is used instead: like sigma it is algebraic and its eddy viscosity
+// vanishes in pure shear and near walls, so it is the closest stock model.
+
+simulationType  LES;
+
+LES
+{
+    model           WALE;       // default coefficients: Ck 0.094, Ce 1.048, Cw 0.325
+    delta           cubeRootVol;  // filter width = cube root of the cell volume
+    turbulence      on;
+    printCoeffs     on;
+}
+
+// ************************************************************************* //

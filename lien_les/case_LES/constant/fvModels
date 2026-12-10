@@ -1,0 +1,31 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  =========                 |
+  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
+   \\    /   O peration     | Website:  https://openfoam.org
+    \\  /    A nd           | Version:  14
+     \\/     M anipulation  |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    location    "constant";
+    object      fvModels;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+buoyancyForce
+{
+    type        buoyancyForce;
+}
+
+// Same as the stock "clouds" fvModel, plus per-step wall-clock timing
+// -> postProcessing/clouds/<startTime>/timing.csv  (see lib/lienSpray/timedClouds)
+// To run without the library: type clouds; libs ("liblagrangianParcel.so");
+clouds
+{
+    type    timedClouds;
+    libs    ("liblagrangianParcel.so" "liblienSpray.so");
+}
+
+// ************************************************************************* //

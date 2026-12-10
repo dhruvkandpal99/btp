@@ -1,0 +1,9 @@
+FoamFile { version 2.0; format ascii; class volScalarField; object nut; }
+// LES: sub-grid eddy viscosity from WALE. Spalding's law on the chamber walls
+// (needs no k; the walls are far from the spray and do not affect the results).
+dimensions      [0 2 -1 0 0 0 0];
+internalField   uniform 0;
+boundaryField
+{
+    walls { type nutUSpaldingWallFunction; value uniform 0; }
+}

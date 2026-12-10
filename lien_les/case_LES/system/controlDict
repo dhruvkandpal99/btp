@@ -1,0 +1,51 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  =========                 |
+  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
+   \\    /   O peration     | Website:  https://openfoam.org
+    \\  /    A nd           | Version:  14
+     \\/     M anipulation  |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      controlDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+solver          multicomponentFluid;
+
+startFrom       startTime;
+startTime       0;
+stopAt          endTime;
+endTime         1.56e-3;        // 2 x injection duration, as Lien et al.
+
+deltaT          1e-07;
+adjustTimeStep  yes;
+maxCo           0.3;            // LES: keep the convective Courant number low
+maxDeltaT       1e-06;
+
+writeControl    adjustableRunTime;
+writeInterval   1e-04;          // 16 frames (0.1 ms, the ECN validation times);
+                                // a 14 M-cell frame is ~1-2 GB as ascii.gz
+purgeWrite      0;
+writeFormat     ascii;          // ascii + gzip: readable by postprocess/g3_validate.py
+writePrecision  7;
+writeCompression on;
+timeFormat      general;
+timePrecision   6;
+
+runTimeModifiable yes;
+
+functions
+{
+    cloudInfo
+    {
+        type            cloudInfo;
+        libs            ("liblagrangianFunctionObjects.so");
+        clouds          (cloud);
+    }
+}
+
+// ************************************************************************* //
