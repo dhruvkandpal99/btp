@@ -30,10 +30,13 @@ divSchemes
 {
     default                 none;
 
-    // momentum: 75 % linear + 25 % linear-upwind, the usual low-dissipation
-    // LES choice that stays stable on refineMesh's 2:1 interfaces
-    div(phi,U)              Gauss LUST grad(U);
-    div(phi,K)              Gauss linear;
+    // momentum and kinetic energy: TVD-limited (second order where smooth).
+    // LUST + linear K went unstable at level 1 (0.5 mm): the gas density in the
+    // cells on the axis just below the injector collapsed to ~1e-5 kg/m3 at
+    // ~0.65 ms (Dec 2026, les_L1). limitedLinearV/limitedLinear ran stably
+    // (les_L1_fixC). Was: div(phi,U) Gauss LUST grad(U); div(phi,K) Gauss linear;
+    div(phi,U)              Gauss limitedLinearV 1;
+    div(phi,K)              Gauss limitedLinear 1;
 
     // bounded scalars stay TVD so mass fractions and enthalpy do not overshoot
     div(phi,h)              Gauss limitedLinear 1;

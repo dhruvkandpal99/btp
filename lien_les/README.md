@@ -48,7 +48,7 @@ If `./Allrun` says "permission denied" after `git archive`, run `sh Allrun` or c
 | `case_LES/Allrun` | blockMesh (1 mm) → `refineMesh` r1…r`MESH_LEVEL` → checkMesh → decomposePar (sets `numberOfSubdomains` from N) → `mpirun $MPIRUN_FLAGS foamRun` → reconstructPar, cell centres, VTK, timing summary. `mesh` mode stops after meshing and writes `0/V` for viewing. |
 | `case_LES/constant/momentumTransport` | LES, WALE, `cubeRootVol`. |
 | `case_LES/constant/fvModels` | `timedClouds` instead of `clouds`. |
-| `case_LES/system/fvSchemes` | `backward` in time, `LUST` for U, TVD `limitedLinear` for h and Yi. |
+| `case_LES/system/fvSchemes` | `backward` in time, TVD `limitedLinearV` for U and `limitedLinear` for K, h, Yi (LUST + linear K was unstable at the nozzle on level 1). |
 | `case_LES/system/fvSolution` | as case_G3 plus `Final` solvers with `relTol 0`. |
 | `case_LES/system/controlDict` | as case_G3, `writeInterval 1e-4` (16 frames) to keep 14 M-cell output manageable. |
 | `case_LES/0/nut` | Spalding wall function (needs no k). Other 0/ files unchanged. |
@@ -83,7 +83,7 @@ Base: case_G3's blockMesh M1 (100 mm cube, 1 mm core, graded edges, 762 k cells)
 | Mesh | static, 1 mm → 0.125 mm, 15 M | static, 1 mm → 0.125 mm, ~14 M (level 3) | refinement shape not given in the paper |
 | LES model | static sigma | WALE | sigma not in stock v14 (check `foamToC -search sigma`) |
 | Filter width | not stated | cube root of cell volume | |
-| Schemes | "up to second order" | backward, LUST (U), limitedLinear (scalars) | |
+| Schemes | "up to second order" | backward, limitedLinearV (U), limitedLinear (K, scalars) | |
 | Time | 0–1.56 ms | 0–1.56 ms, maxCo 0.3, Δt ≤ 1 µs | |
 | LES quality | Celik index, 75–85 % resolved TKE | to compute on each level | |
 | Fuel, ambient | iso-octane 363 K, 333 K / 1 bar | same (unchanged 0/ and thermo) | |
