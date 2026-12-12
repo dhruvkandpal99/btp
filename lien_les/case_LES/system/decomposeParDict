@@ -17,6 +17,17 @@ FoamFile
 
 numberOfSubdomains  4;
 
-method              scotch;
+// initial split (decomposePar)
+decomposer          scotch;
+
+// parallel method for run-time load balancing (constant/dynamicMeshDict).
+// Allrun sets these two to an installed one: zoltan, ptscotch or parMetis.
+distributor         ptscotch;
+libs                ("libptscotchDecomp.so");
+
+zoltan
+{
+    lb_method       rcb;
+}
 
 // ************************************************************************* //

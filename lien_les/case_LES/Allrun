@@ -16,6 +16,8 @@
 #   CLOUD_ARGS="..."  flags for tools/make_cloudProperties.py, e.g. --parcelsPerSecond 5e7
 #   KEEP_CLOUD=1      keep constant/cloudProperties as it is
 #   SGS=dynamicLagrangianSI   LES sub-grid model (default WALE, set in constant/momentumTransport)
+#   LOAD_BALANCE=0    no run-time load balancing (default on: constant/dynamicMeshDict)
+#   END_TIME=5e-5     stop early (short parallel tests, e.g. of the load balancing)
 #   MPIRUN_FLAGS="--bind-to core"   extra mpirun options (set by ganga/run_les.sh)
 cd "$(dirname "$0")" || exit 1
 
@@ -75,6 +77,7 @@ if [ "$NP" = "mesh" ]; then
 fi
 
 if [ "$NP" = "smoke" ]; then
+    rm -f constant/dynamicMeshDict   # serial: nothing to balance
     foamDictionary -entry endTime -set 2e-6 system/controlDict > /dev/null
     foamRun > log.smoke 2>&1
     status=$?
@@ -91,6 +94,29 @@ if [ "$NP" = "smoke" ]; then
 fi
 
 foamDictionary system/decomposeParDict -entry numberOfSubdomains -set "$NP" > /dev/null
+
+# ---- run-time load balancing: needs a parallel decomposition library ----
+if [ "${LOAD_BALANCE:-1}" = "1" ]; then
+    DIST=""
+    for m in zoltan ptscotch parMetis; do
+        if find "$FOAM_LIBBIN" -name "lib${m}Decomp.so" 2>/dev/null | grep -q .; then
+            DIST=$m; break
+        fi
+    done
+    if [ -n "$DIST" ]; then
+        foamDictionary system/decomposeParDict -entry distributor -set "$DIST" > /dev/null
+        foamDictionary system/decomposeParDict -entry libs -set "(\"lib${DIST}Decomp.so\")" > /dev/null
+        echo "load balancing on: distributor $DIST, every 20 steps if imbalance > 10 %"
+    else
+        echo "WARNING: no zoltan/ptscotch/parMetis decomposition library in \$FOAM_LIBBIN - load balancing off"
+        rm -f constant/dynamicMeshDict
+    fi
+else
+    rm -f constant/dynamicMeshDict
+    echo "load balancing off (LOAD_BALANCE=0)"
+fi
+[ -n "${END_TIME:-}" ] && foamDictionary -entry endTime -set "$END_TIME" system/controlDict > /dev/null \
+    && echo "endTime set to $END_TIME (short test)"
 run log.decomposePar decomposePar -force
 echo "running: mpirun ${MPIRUN_FLAGS:-} -np $NP foamRun -parallel  > log.foamRun"
 mpirun ${MPIRUN_FLAGS:-} -np "$NP" foamRun -parallel > log.foamRun 2>&1 \
