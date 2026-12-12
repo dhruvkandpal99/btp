@@ -20,7 +20,9 @@ FoamFile
 // ranks; if the busiest is more than maxImbalance above the mean, it moves
 // cells between ranks with the parallel method named "distributor" in
 // system/decomposeParDict (Allrun picks one that is installed).
-// multiConstraint: balance the cell count and the cloud load separately.
+// multiConstraint true: balance the cell count and the cloud load separately
+// (zoltan, parMetis only). ptscotch takes one weight per cell, so Allrun sets
+// false there: cell and cloud CPU loads are added into one weight.
 // Without balancing, one of 48 ranks held 23 % of all parcels (les_L1_v2).
 // Switch off with LOAD_BALANCE=0 (Allrun then removes this file).
 

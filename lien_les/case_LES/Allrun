@@ -99,14 +99,20 @@ foamDictionary system/decomposeParDict -entry numberOfSubdomains -set "$NP" > /d
 if [ "${LOAD_BALANCE:-1}" = "1" ]; then
     DIST=""
     for m in zoltan ptscotch parMetis; do
-        if find "$FOAM_LIBBIN" -name "lib${m}Decomp.so" 2>/dev/null | grep -q .; then
+        if find "$FOAM_LIBBIN" -name "lib${m}Decomp.so" 2>/dev/null | grep -v /dummy/ | grep -q .; then
             DIST=$m; break
         fi
     done
     if [ -n "$DIST" ]; then
         foamDictionary system/decomposeParDict -entry distributor -set "$DIST" > /dev/null
         foamDictionary system/decomposeParDict -entry libs -set "(\"lib${DIST}Decomp.so\")" > /dev/null
-        echo "load balancing on: distributor $DIST, every 20 steps if imbalance > 10 %"
+        if [ "$DIST" = "ptscotch" ]; then
+            # ptscotch takes one weight per cell only: add cell and cloud load into one
+            # (multiConstraint true fails: "ptscotch does not support multiple constraints",
+            # lb_test_L1, 12 Dec 2026)
+            foamDictionary constant/dynamicMeshDict -entry distributor/multiConstraint -set false > /dev/null
+        fi
+        echo "load balancing on: distributor $DIST, multiConstraint $(foamDictionary constant/dynamicMeshDict -entry distributor/multiConstraint -value), every 20 steps if imbalance > 10 %"
     else
         echo "WARNING: no zoltan/ptscotch/parMetis decomposition library in \$FOAM_LIBBIN - load balancing off"
         rm -f constant/dynamicMeshDict

@@ -23,9 +23,11 @@ export LD_LIBRARY_PATH="$CONDA_PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" 
 export OMPI_MCA_btl='^openib'
 
 if [ -r "$HOME/OpenFOAM/OpenFOAM-14/etc/bashrc" ]; then
-    # Zoltan not used (decomposition = scotch). MPI = the env's Open MPI
-    # (OpenFOAM's default WM_MPLIB=SYSTEMOPENMPI finds it through mpicc).
-    source "$HOME/OpenFOAM/OpenFOAM-14/etc/bashrc" ZOLTAN_TYPE=none
+    # Zoltan from ThirdParty-14 (build_zoltan.sh, 12 Dec 2026): the parallel
+    # method for run-time load balancing with separate cell and cloud loads.
+    # MPI = the env's Open MPI (OpenFOAM's default WM_MPLIB=SYSTEMOPENMPI finds
+    # it through mpicc).
+    source "$HOME/OpenFOAM/OpenFOAM-14/etc/bashrc" ZOLTAN_TYPE=ThirdParty
 else
     echo "env.sh: no ~/OpenFOAM/OpenFOAM-14 yet (fine for test_compile.sh)"
 fi
