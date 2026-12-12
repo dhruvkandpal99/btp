@@ -14,24 +14,23 @@ FoamFile
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-// LES sub-grid model: WALE (chosen 12 Dec 2026).
-// WALE was first the closest stock stand-in for Lien's static sigma model (not
-// in v14). On 12 Dec the dynamic Smagorinsky model of the reference paper
-// (Knudsen et al. 2015, Combust. Flame 162:159-180) was tested at level 1:
-// les_L1_dynL gave the same spray as les_L1_v2 (WALE) within 0.7 mm liquid
-// penetration and cost 13 % more per step, so WALE was kept.
+// LES sub-grid model: Smagorinsky with fixed constants (professor, 12 Dec 2026),
+// OpenFOAM defaults Ck 0.094, Ce 1.048 (Cs about 0.17).
+// History: WALE (les_L1_v2) as stand-in for Lien's static sigma model; dynamic
+// Smagorinsky of Knudsen et al. 2015 tested (les_L1_dynL): same spray, 13 % slower.
+// Gadalla et al. 2020 (Energies 13:3360, OpenFOAM LES of ECN Spray A) found
+// Smagorinsky, one-equation and implicit LES equal for liquid length.
 //
-// To rerun with the dynamic model:  SGS=dynamicLagrangianSI ./Allrun ...
-// (Allrun sets LES/model from $SGS). dynamicLagrangianSI comes from liblienSpray:
-// stock dynamicLagrangian with flm and fmm read in m^4/s^4 (stock v14 reads them
-// as dimensionless and then fails its own dimension check, so it cannot run).
-// It uses 0/flm, 0/fmm and the Coeffs subdict below; WALE ignores all three.
+// Other models:  SGS=WALE ./Allrun ...   or   SGS=dynamicLagrangianSI ./Allrun ...
+// dynamicLagrangianSI comes from liblienSpray (stock dynamicLagrangian with flm,
+// fmm in m^4/s^4; the stock v14 model cannot run). It uses 0/flm, 0/fmm and the
+// Coeffs subdict below; the other models ignore all three.
 
 simulationType  LES;
 
 LES
 {
-    model           WALE;       // default coefficients: Ck 0.094, Ce 1.048, Cw 0.325
+    model           Smagorinsky; // default coefficients: Ck 0.094, Ce 1.048
     delta           cubeRootVol;  // filter width = cube root of the cell volume
     turbulence      on;
     printCoeffs     on;

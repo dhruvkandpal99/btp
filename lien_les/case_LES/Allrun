@@ -15,8 +15,10 @@
 #
 #   CLOUD_ARGS="..."  flags for tools/make_cloudProperties.py, e.g. --parcelsPerSecond 5e7
 #   KEEP_CLOUD=1      keep constant/cloudProperties as it is
-#   SGS=dynamicLagrangianSI   LES sub-grid model (default WALE, set in constant/momentumTransport)
-#   LOAD_BALANCE=0    no run-time load balancing (default on: constant/dynamicMeshDict)
+#   SGS=WALE          LES sub-grid model (default Smagorinsky; also dynamicLagrangianSI)
+#   LOAD_BALANCE=1    run-time load balancing (constant/dynamicMeshDict). Default OFF: at level 1
+#                     it made the first 0.3 ms 31 % slower (lb_test_L1z, 12 Dec 2026)
+#   DISTRIBUTOR=ptscotch   force the balancing method (default: first installed of zoltan ptscotch parMetis)
 #   END_TIME=5e-5     stop early (short parallel tests, e.g. of the load balancing)
 #   MPIRUN_FLAGS="--bind-to core"   extra mpirun options (set by ganga/run_les.sh)
 cd "$(dirname "$0")" || exit 1
@@ -96,9 +98,9 @@ fi
 foamDictionary system/decomposeParDict -entry numberOfSubdomains -set "$NP" > /dev/null
 
 # ---- run-time load balancing: needs a parallel decomposition library ----
-if [ "${LOAD_BALANCE:-1}" = "1" ]; then
+if [ "${LOAD_BALANCE:-0}" = "1" ]; then
     DIST=""
-    for m in zoltan ptscotch parMetis; do
+    for m in ${DISTRIBUTOR:-zoltan ptscotch parMetis}; do
         if find "$FOAM_LIBBIN" -name "lib${m}Decomp.so" 2>/dev/null | grep -v /dummy/ | grep -q .; then
             DIST=$m; break
         fi
@@ -119,7 +121,7 @@ if [ "${LOAD_BALANCE:-1}" = "1" ]; then
     fi
 else
     rm -f constant/dynamicMeshDict
-    echo "load balancing off (LOAD_BALANCE=0)"
+    echo "load balancing off (LOAD_BALANCE=1 to switch on)"
 fi
 [ -n "${END_TIME:-}" ] && foamDictionary -entry endTime -set "$END_TIME" system/controlDict > /dev/null \
     && echo "endTime set to $END_TIME (short test)"

@@ -24,7 +24,11 @@ FoamFile
 // (zoltan, parMetis only). ptscotch takes one weight per cell, so Allrun sets
 // false there: cell and cloud CPU loads are added into one weight.
 // Without balancing, one of 48 ranks held 23 % of all parcels (les_L1_v2).
-// Switch off with LOAD_BALANCE=0 (Allrun then removes this file).
+// OFF by default: Allrun removes this file unless LOAD_BALANCE=1.
+// Test lb_test_L1z (level 1, 48 ranks, zoltan rcb, multiConstraint, to 0.3 ms):
+// runs, 25 redistributions; busiest rank 15.8 % of parcels (no balancing:
+// 57.8 %); cloud time 55 s (124 s) but gas/rest 926 s (627 s), so 1.77 s per
+// step against 1.36 s: 31 % slower. The cloud is only ~10 % of a step here.
 
 distributor
 {
