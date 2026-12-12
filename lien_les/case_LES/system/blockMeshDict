@@ -79,6 +79,15 @@ boundary
             (4 5 6 7)
         );
     }
+
+    // empty patch for run-time load balancing: when cells move between ranks,
+    // the redistribution parks the exposed faces on a patch of type internal.
+    // Without it: "Cannot find a internal patch" (lb_test_L1b, 12 Dec 2026).
+    internal
+    {
+        type internal;
+        faces ();
+    }
 );
 
 // ************************************************************************* //

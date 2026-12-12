@@ -8,5 +8,6 @@ dimensions      [0 4 -4 0 0 0 0];   // m^4/s^4 (dynamicLagrangianSI)
 internalField   uniform 1e-6;
 boundaryField
 {
+    #includeEtc "caseDicts/setConstraintTypes"   // constraint patches (internal, processor)
     walls { type zeroGradient; }
 }
