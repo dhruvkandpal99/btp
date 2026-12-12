@@ -1,6 +1,8 @@
 FoamFile { version 2.0; format ascii; class volScalarField; object N2; }
+// ambient pure N2 as in the ECN G3 experiment: 333 K, 100 kPa -> 1.012 kg/m3
+// (12 Dec 2026; air 0.767 before, 1.042 kg/m3).
 dimensions      [0 0 0 0 0 0 0];
-internalField   uniform 0.767;
+internalField   uniform 1;
 boundaryField
 {
     #includeEtc "caseDicts/setConstraintTypes"   // constraint patches (internal, processor)

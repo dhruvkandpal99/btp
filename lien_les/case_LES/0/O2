@@ -1,6 +1,8 @@
 FoamFile { version 2.0; format ascii; class volScalarField; object O2; }
+// ambient pure N2 as in the ECN G3 experiment (12 Dec 2026; air 0.233 before).
+// O2 stays listed as a species with zero mass fraction.
 dimensions      [0 0 0 0 0 0 0];
-internalField   uniform 0.233;
+internalField   uniform 0;
 boundaryField
 {
     #includeEtc "caseDicts/setConstraintTypes"   // constraint patches (internal, processor)
