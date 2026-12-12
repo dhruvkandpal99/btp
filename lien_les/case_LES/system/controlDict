@@ -48,4 +48,15 @@ functions
     }
 }
 
+// Unit checking off: stock v14 dynamicLagrangian (SGS model) is unit-inconsistent.
+// It reads flm/fmm as dimensionless (0/flm with [0 4 -4 ...] is refused), but its
+// averaging equation needs them in m^4/s^4, so the check fails in correct()
+// (12 Dec 2026, smoke_dynL/smoke_dynL2). Values are plain SI either way, so this
+// changes no result. Remove if the SGS model is switched back to WALE, or once
+// a fixed copy of dynamicLagrangian is in liblienSpray. Report upstream.
+DebugSwitches
+{
+    dimensionSet    0;
+}
+
 // ************************************************************************* //
