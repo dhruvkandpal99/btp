@@ -15,6 +15,7 @@
 #
 #   CLOUD_ARGS="..."  flags for tools/make_cloudProperties.py, e.g. --parcelsPerSecond 5e7
 #   KEEP_CLOUD=1      keep constant/cloudProperties as it is
+#   SGS=WALE          LES sub-grid model (default: dynamicLagrangian, set in constant/momentumTransport)
 #   MPIRUN_FLAGS="--bind-to core"   extra mpirun options (set by ganga/run_les.sh)
 cd "$(dirname "$0")" || exit 1
 
@@ -35,6 +36,11 @@ fi
 if [ "${KEEP_CLOUD:-0}" != "1" ]; then
     python3 tools/make_cloudProperties.py ${CLOUD_ARGS:-} || exit 1
 fi
+
+if [ -n "${SGS:-}" ]; then
+    foamDictionary -entry LES/model -set "$SGS" constant/momentumTransport > /dev/null || exit 1
+fi
+echo "LES sub-grid model: $(foamDictionary -entry LES/model -value constant/momentumTransport)"
 
 # ---- mesh: 1 mm base + nested cylinders, each halving the cell size ----
 run log.blockMesh blockMesh

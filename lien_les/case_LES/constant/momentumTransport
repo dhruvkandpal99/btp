@@ -14,20 +14,30 @@ FoamFile
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-// LES as in Lien et al. 2024. Lien used the static sigma model (Nicoud 2011);
-// stock OpenFOAM v14 is not known to ship it - check with
-//     foamToC -search sigma
-// WALE is used instead: like sigma it is algebraic and its eddy viscosity
-// vanishes in pure shear and near walls, so it is the closest stock model.
+// LES sub-grid model: dynamic Smagorinsky with Lagrangian averaging
+// (Meneveau, Lund & Cabot 1996), as in Knudsen et al. 2015 (Combust. Flame
+// 162:159-180), the reference paper chosen with the professor on 12 Dec 2026.
+// The Smagorinsky coefficient is not fixed: it is computed from the resolved
+// flow and averaged along fluid paths, using the fields 0/flm and 0/fmm.
+//
+// Earlier runs (les_L1_v2 etc.) used WALE, the closest stock stand-in for
+// Lien's static sigma model. To rerun with WALE:  SGS=WALE ./Allrun ...
+// (Allrun sets LES/model from $SGS; the Coeffs subdict below is then ignored.)
 
 simulationType  LES;
 
 LES
 {
-    model           WALE;       // default coefficients: Ck 0.094, Ce 1.048, Cw 0.325
+    model           dynamicLagrangian;
     delta           cubeRootVol;  // filter width = cube root of the cell volume
     turbulence      on;
     printCoeffs     on;
+
+    dynamicLagrangianCoeffs
+    {
+        filter      simple;     // test filter (width 2 x delta) for the dynamic procedure
+        theta       1.5;        // averaging time T = theta*delta*(flm*fmm)^(-1/8) (default 1.5)
+    }
 }
 
 // ************************************************************************* //

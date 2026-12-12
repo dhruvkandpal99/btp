@@ -46,7 +46,7 @@ If `./Allrun` says "permission denied" after `git archive`, run `sh Allrun` or c
 | `lib/lienSpray/timedClouds/` | fvModel `timedClouds`: derived from v14 `fv::clouds`, overrides `correct()`, times the cloud update with `std::chrono::steady_clock`, writes `postProcessing/clouds/<t0>/timing.csv` (one row per step: wall time of the step, cloud time max/mean/min over ranks, rest, parcels total and on the busiest rank, write flag). |
 | `lib/lienSpray/Allwmake` | `generate.py` then `wmake`. |
 | `case_LES/Allrun` | blockMesh (1 mm) → `refineMesh` r1…r`MESH_LEVEL` → checkMesh → decomposePar (sets `numberOfSubdomains` from N) → `mpirun $MPIRUN_FLAGS foamRun` → reconstructPar, cell centres, VTK, timing summary. `mesh` mode stops after meshing and writes `0/V` for viewing. |
-| `case_LES/constant/momentumTransport` | LES, WALE, `cubeRootVol`. |
+| `case_LES/constant/momentumTransport` | LES, dynamicLagrangian (dynamic Smagorinsky, Knudsen et al. 2015), `cubeRootVol`; `SGS=WALE` for the older setting. `0/flm`, `0/fmm` are its fields. |
 | `case_LES/constant/fvModels` | `timedClouds` instead of `clouds`. |
 | `case_LES/system/fvSchemes` | `backward` in time, TVD `limitedLinearV` for U and `limitedLinear` for K, h, Yi (LUST + linear K was unstable at the nozzle on level 1). |
 | `case_LES/system/fvSolution` | as case_G3 plus `Final` solvers with `relTol 0`. |
@@ -81,7 +81,7 @@ Base: case_G3's blockMesh M1 (100 mm cube, 1 mm core, graded edges, 762 k cells)
 | Code | OpenFOAM v2012 (ESI) + own library | OpenFOAM v14 (.org) + liblienSpray | |
 | Domain | 100 mm cube | 100 mm cube | same |
 | Mesh | static, 1 mm → 0.125 mm, 15 M | static, 1 mm → 0.125 mm, ~14 M (level 3) | refinement shape not given in the paper |
-| LES model | static sigma | WALE | sigma not in stock v14 (check `foamToC -search sigma`) |
+| LES model | static sigma | dynamicLagrangian (WALE until 12 Dec 2026) | sigma not in stock v14; SGS model now follows Knudsen et al. 2015 |
 | Filter width | not stated | cube root of cell volume | |
 | Schemes | "up to second order" | backward, limitedLinearV (U), limitedLinear (K, scalars) | |
 | Time | 0–1.56 ms | 0–1.56 ms, maxCo 0.3, Δt ≤ 1 µs | |

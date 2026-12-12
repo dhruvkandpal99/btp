@@ -44,6 +44,10 @@ divSchemes
     div(phi,Yi_h)           Gauss limitedLinear 1;
     div(phi,k)              Gauss limitedLinear 1;
 
+    // dynamicLagrangian SGS: Lagrangian averages of LM and MM (both >= 0)
+    div(phi,flm)            Gauss limitedLinear 1;
+    div(phi,fmm)            Gauss limitedLinear 1;
+
     div(((rho*nuEff)*dev2(T(grad(U))))) Gauss linear;
 }
 
