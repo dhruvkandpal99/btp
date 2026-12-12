@@ -14,26 +14,24 @@ FoamFile
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-// LES sub-grid model: dynamic Smagorinsky with Lagrangian averaging
-// (Meneveau, Lund & Cabot 1996), as in Knudsen et al. 2015 (Combust. Flame
-// 162:159-180), the reference paper chosen with the professor on 12 Dec 2026.
-// The Smagorinsky coefficient is not fixed: it is computed from the resolved
-// flow and averaged along fluid paths, using the fields 0/flm and 0/fmm.
+// LES sub-grid model: WALE (chosen 12 Dec 2026).
+// WALE was first the closest stock stand-in for Lien's static sigma model (not
+// in v14). On 12 Dec the dynamic Smagorinsky model of the reference paper
+// (Knudsen et al. 2015, Combust. Flame 162:159-180) was tested at level 1:
+// les_L1_dynL gave the same spray as les_L1_v2 (WALE) within 0.7 mm liquid
+// penetration and cost 13 % more per step, so WALE was kept.
 //
-// dynamicLagrangianSI (liblienSpray) = stock dynamicLagrangian with flm and fmm
-// read in their real units, m^4/s^4. Stock v14 reads them as dimensionless and
-// then fails its own dimension check on step 1 (smoke_dynL2/3, 12 Dec 2026), so
-// the stock model cannot run. The equations are otherwise identical.
-//
-// Earlier runs (les_L1_v2 etc.) used WALE, the closest stock stand-in for
-// Lien's static sigma model. To rerun with WALE:  SGS=WALE ./Allrun ...
-// (Allrun sets LES/model from $SGS; the Coeffs subdict below is then ignored.)
+// To rerun with the dynamic model:  SGS=dynamicLagrangianSI ./Allrun ...
+// (Allrun sets LES/model from $SGS). dynamicLagrangianSI comes from liblienSpray:
+// stock dynamicLagrangian with flm and fmm read in m^4/s^4 (stock v14 reads them
+// as dimensionless and then fails its own dimension check, so it cannot run).
+// It uses 0/flm, 0/fmm and the Coeffs subdict below; WALE ignores all three.
 
 simulationType  LES;
 
 LES
 {
-    model           dynamicLagrangianSI;
+    model           WALE;       // default coefficients: Ck 0.094, Ce 1.048, Cw 0.325
     delta           cubeRootVol;  // filter width = cube root of the cell volume
     turbulence      on;
     printCoeffs     on;

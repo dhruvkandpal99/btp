@@ -15,7 +15,7 @@
 #
 #   CLOUD_ARGS="..."  flags for tools/make_cloudProperties.py, e.g. --parcelsPerSecond 5e7
 #   KEEP_CLOUD=1      keep constant/cloudProperties as it is
-#   SGS=WALE          LES sub-grid model (default: dynamicLagrangian, set in constant/momentumTransport)
+#   SGS=dynamicLagrangianSI   LES sub-grid model (default WALE, set in constant/momentumTransport)
 #   MPIRUN_FLAGS="--bind-to core"   extra mpirun options (set by ganga/run_les.sh)
 cd "$(dirname "$0")" || exit 1
 
