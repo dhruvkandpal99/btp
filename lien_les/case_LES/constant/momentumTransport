@@ -20,6 +20,11 @@ FoamFile
 // The Smagorinsky coefficient is not fixed: it is computed from the resolved
 // flow and averaged along fluid paths, using the fields 0/flm and 0/fmm.
 //
+// dynamicLagrangianSI (liblienSpray) = stock dynamicLagrangian with flm and fmm
+// read in their real units, m^4/s^4. Stock v14 reads them as dimensionless and
+// then fails its own dimension check on step 1 (smoke_dynL2/3, 12 Dec 2026), so
+// the stock model cannot run. The equations are otherwise identical.
+//
 // Earlier runs (les_L1_v2 etc.) used WALE, the closest stock stand-in for
 // Lien's static sigma model. To rerun with WALE:  SGS=WALE ./Allrun ...
 // (Allrun sets LES/model from $SGS; the Coeffs subdict below is then ignored.)
@@ -28,12 +33,12 @@ simulationType  LES;
 
 LES
 {
-    model           dynamicLagrangian;
+    model           dynamicLagrangianSI;
     delta           cubeRootVol;  // filter width = cube root of the cell volume
     turbulence      on;
     printCoeffs     on;
 
-    dynamicLagrangianCoeffs
+    dynamicLagrangianSICoeffs
     {
         filter      simple;     // test filter (width 2 x delta) for the dynamic procedure
         theta       1.5;        // averaging time T = theta*delta*(flm*fmm)^(-1/8) (default 1.5)

@@ -1,10 +1,10 @@
 FoamFile { version 2.0; format ascii; class volScalarField; object flm; }
-// dynamicLagrangian SGS: Lagrangian average of L:M (flm) (SI values; v14 treats the field as dimensionless).
+// dynamicLagrangian SGS: Lagrangian average of L:M (flm), units m^4/s^4.
 // Start values: both must be > 0 (the averaging rate is proportional to
 // (flm*fmm)^(1/8), so a zero start would stay zero), and flm/fmm = 0.028
 // = Cs^2 of the standard Smagorinsky model, so the model starts as plain
 // Smagorinsky and adapts within a few steps wherever the spray shears the gas.
-dimensions      [0 0 0 0 0 0 0];   // v14 stores flm and fmm without units (SI values)
+dimensions      [0 4 -4 0 0 0 0];   // m^4/s^4 (dynamicLagrangianSI)
 internalField   uniform 2.8e-8;
 boundaryField
 {

@@ -42,11 +42,11 @@ If `./Allrun` says "permission denied" after `git archive`, run `sh Allrun` or c
 
 | File | What it does |
 |---|---|
-| `lib/lienSpray/generate.py` | Finds `ReitzKHRT.{H,C}` in `$FOAM_SRC`, makes two renamed copies with checked edits: **safeKHRT** (guard for a parcel at rest: `if (Urmag < vSmall \|\| mag(U) < vSmall) return false;`) and **lienKHRT** (same guard + B0, B1, CRT from Lien Eqs. 33–35 per parcel). Writes the registration file and `Make/files`, `Make/options` from the same tree. Stops with an error if the source is not as expected. |
+| `lib/lienSpray/generate.py` | Finds `ReitzKHRT.{H,C}` in `$FOAM_SRC`, makes two renamed copies with checked edits: **safeKHRT** (guard for a parcel at rest: `if (Urmag < vSmall \|\| mag(U) < vSmall) return false;`) and **lienKHRT** (same guard + B0, B1, CRT from Lien Eqs. 33–35 per parcel). Also copies v14's `dynamicLagrangian` LES model as **dynamicLagrangianSI** with `flm`, `fmm` read in m^4/s^4 instead of dimensionless (the stock model fails its own dimension check on step 1). Writes the registration files and `Make/files`, `Make/options` from the same tree. Stops with an error if the source is not as expected. |
 | `lib/lienSpray/timedClouds/` | fvModel `timedClouds`: derived from v14 `fv::clouds`, overrides `correct()`, times the cloud update with `std::chrono::steady_clock`, writes `postProcessing/clouds/<t0>/timing.csv` (one row per step: wall time of the step, cloud time max/mean/min over ranks, rest, parcels total and on the busiest rank, write flag). |
 | `lib/lienSpray/Allwmake` | `generate.py` then `wmake`. |
 | `case_LES/Allrun` | blockMesh (1 mm) → `refineMesh` r1…r`MESH_LEVEL` → checkMesh → decomposePar (sets `numberOfSubdomains` from N) → `mpirun $MPIRUN_FLAGS foamRun` → reconstructPar, cell centres, VTK, timing summary. `mesh` mode stops after meshing and writes `0/V` for viewing. |
-| `case_LES/constant/momentumTransport` | LES, dynamicLagrangian (dynamic Smagorinsky, Knudsen et al. 2015), `cubeRootVol`; `SGS=WALE` for the older setting. `0/flm`, `0/fmm` are its fields. |
+| `case_LES/constant/momentumTransport` | LES, dynamicLagrangianSI from liblienSpray (dynamic Smagorinsky, Knudsen et al. 2015), `cubeRootVol`; `SGS=WALE` for the older setting. `0/flm`, `0/fmm` (m^4/s^4) are its fields. Stock `dynamicLagrangian` cannot run in v14 (unit bug). |
 | `case_LES/constant/fvModels` | `timedClouds` instead of `clouds`. |
 | `case_LES/system/fvSchemes` | `backward` in time, TVD `limitedLinearV` for U and `limitedLinear` for K, h, Yi (LUST + linear K was unstable at the nozzle on level 1). |
 | `case_LES/system/fvSolution` | as case_G3 plus `Final` solvers with `relTol 0`. |
