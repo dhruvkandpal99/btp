@@ -103,10 +103,16 @@ def time_of(path):
 
 
 def parse_log_mass(logfile):
-    if not os.path.exists(logfile):
+    # full log, or the summary Allrun keeps once it has compressed the full log
+    for f in (logfile, logfile + ".summary", logfile + ".summary.gz", logfile + ".gz"):
+        if os.path.exists(f):
+            logfile = f
+            break
+    else:
         return None
+    import gzip
     t, m, cur = [], [], None
-    with open(logfile) as fh:
+    with (gzip.open(logfile, "rt") if logfile.endswith(".gz") else open(logfile)) as fh:
         for line in fh:
             if line.startswith("Time ="):
                 cur = float(line.split("=")[1].split()[0].rstrip("s"))

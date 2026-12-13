@@ -129,6 +129,12 @@ run log.decomposePar decomposePar -force
 echo "running: mpirun ${MPIRUN_FLAGS:-} -np $NP foamRun -parallel  > log.foamRun"
 mpirun ${MPIRUN_FLAGS:-} -np "$NP" foamRun -parallel > log.foamRun 2>&1 \
     || { echo "FAILED - see log.foamRun"; exit 1; }
+# log.foamRun reaches ~19 GB at level 1, almost all janafThermo "out of temperature range"
+# warnings (T < 200 K somewhere, every step). Keep the useful lines as a small summary
+# (read by g3_validate.py) and compress the full log.
+grep -E '^Time =|^deltaT|Courant Number|Current number of parcels|Current mass in system|^ExecutionTime|^End|rror|FOAM FATAL' \
+    log.foamRun > log.foamRun.summary
+gzip -1 -f log.foamRun && echo "log.foamRun -> log.foamRun.gz, summary in log.foamRun.summary"
 run log.reconstructPar reconstructPar
 
 # ---- data for postprocess/g3_validate.py and the timing summary ----
