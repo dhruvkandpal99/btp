@@ -38,6 +38,16 @@ Usage
 
     All keywords of the stock clouds fvModel are accepted unchanged.
 
+    Optional: seed N (default 0 = stock behaviour). v14 seeds every cloud's
+    random generator with 0 (MomentumCloud.C), so repeat runs are identical.
+    With N > 0 the cloud generator is advanced by N*1000000 samples once, right
+    after construction, so injection directions and positions (ConeInjection
+    beta, frac) differ between seeds. The size distribution has its own
+    generator, seeded when the cloud is built, so the sequence of drop sizes
+    is the same for every seed (they land on other directions).
+
+        clouds { type timedClouds; libs (...); seed 2; }
+
 \*---------------------------------------------------------------------------*/
 
 #ifndef timedClouds_H
@@ -84,6 +94,9 @@ class timedClouds
 
         //- Output file (master only)
         autoPtr<OFstream> filePtr_;
+
+        //- Random seed offset (0 = stock)
+        const label seed_;
 
 
     // Private Member Functions

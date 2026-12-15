@@ -15,6 +15,7 @@
 #
 #   CLOUD_ARGS="..."  flags for tools/make_cloudProperties.py, e.g. --parcelsPerSecond 5e7
 #   KEEP_CLOUD=1      keep constant/cloudProperties as it is
+#   SEED=2            random seed for the spray (timedClouds seed; default 0 = stock, identical repeats)
 #   SGS=WALE          LES sub-grid model (default Smagorinsky; also dynamicLagrangianSI)
 #   LOAD_BALANCE=1    run-time load balancing (constant/dynamicMeshDict). Default OFF: at level 1
 #                     it made the first 0.3 ms 31 % slower (lb_test_L1z, 12 Dec 2026)
@@ -41,6 +42,8 @@ if [ "${KEEP_CLOUD:-0}" != "1" ]; then
     python3 tools/make_cloudProperties.py ${CLOUD_ARGS:-} || exit 1
 fi
 
+foamDictionary -entry clouds/seed -set "${SEED:-0}" constant/fvModels > /dev/null || exit 1
+echo "spray random seed: ${SEED:-0}"
 if [ -n "${SGS:-}" ]; then
     foamDictionary -entry LES/model -set "$SGS" constant/momentumTransport > /dev/null || exit 1
 fi

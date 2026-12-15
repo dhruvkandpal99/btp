@@ -5,6 +5,7 @@
 
 #include "timedClouds.H"
 #include "parcelCloud.H"
+#include "sprayCloud.H"
 #include "PstreamReduceOps.H"
 #include "OSspecific.H"
 #include "addToRunTimeSelectionTable.H"
@@ -92,7 +93,8 @@ Foam::fv::timedClouds::timedClouds
     stepTime_(0),
     stepDeltaT_(0),
     writeStep_(false),
-    filePtr_()
+    filePtr_(),
+    seed_(dict.lookupOrDefault<label>("seed", 0))
 {
     if (Pstream::master())
     {
@@ -114,6 +116,35 @@ Foam::fv::timedClouds::timedClouds
 
         Info<< "timedClouds: writing per-step timing to "
             << dir/"timing.csv" << endl;
+    }
+
+    // Random seed: advance each spray cloud's generator by seed*1e6 samples
+    // (same on every rank, so global draws stay in step)
+    if (seed_ > 0)
+    {
+        const HashTable<const sprayCloud*> sprayTable =
+            mesh.lookupClass<sprayCloud>();
+
+        if (sprayTable.empty())
+        {
+            FatalErrorInFunction
+                << "seed " << seed_ << " given but no sprayCloud is registered"
+                << " on the mesh" << exit(FatalError);
+        }
+
+        const label nSkip = seed_*1000000;
+        forAllConstIter(HashTable<const sprayCloud*>, sprayTable, iter)
+        {
+            randomGenerator& rndGen = iter()->rndGen();
+            for (label i = 0; i < nSkip; i++)
+            {
+                rndGen.scalar01();
+            }
+            Info<< "timedClouds: seed " << seed_ << ": random stream of cloud "
+                << iter.key() << " advanced by " << nSkip
+                << " samples, next sample " << rndGen.scalar01()
+                << endl;
+        }
     }
 }
 
