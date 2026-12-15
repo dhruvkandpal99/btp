@@ -8,7 +8,7 @@ lien_les/
 │   ├── Allwmake              generate + compile
 │   ├── generate.py           makes breakup/ and Make/ from the sourced OpenFOAM tree
 │   └── timedClouds/          fvModel = stock "clouds" + wall-clock timing per step
-├── case_LES/                 the LES case (copy of case_G3 with LES changes)
+├── case_LES/                 the LES case (copy of rans/case_G3 with LES changes)
 │   ├── Allrun                MESH_LEVEL=0..3 ./Allrun [N | smoke | mesh]
 │   ├── system/refineMeshDict.r1, .r2, .r3   mesh ladder
 │   └── tools/make_cloudProperties.py, timing_summary.py
@@ -50,10 +50,10 @@ If `./Allrun` says "permission denied" after `git archive`, run `sh Allrun` or c
 | `case_LES/constant/momentumTransport` | LES, Smagorinsky (fixed constants, professor 12 Dec 2026), `cubeRootVol`. `SGS=WALE` for WALE (les_L1_v2); `SGS=dynamicLagrangianSI` switches to dynamic Smagorinsky (Knudsen et al. 2015; from liblienSpray, fields `0/flm`, `0/fmm` in m^4/s^4); tested 12 Dec, same spray, 13 % slower. Stock `dynamicLagrangian` cannot run in v14 (unit bug). |
 | `case_LES/constant/fvModels` | `timedClouds` instead of `clouds`. |
 | `case_LES/system/fvSchemes` | `backward` in time, TVD `limitedLinearV` for U and `limitedLinear` for K, h, Yi (LUST + linear K was unstable at the nozzle on level 1). |
-| `case_LES/system/fvSolution` | as case_G3 plus `Final` solvers with `relTol 0`. |
-| `case_LES/system/controlDict` | as case_G3, `writeInterval 1e-4` (16 frames) to keep 14 M-cell output manageable. |
+| `case_LES/system/fvSolution` | as rans/case_G3 plus `Final` solvers with `relTol 0`. |
+| `case_LES/system/controlDict` | as rans/case_G3, `writeInterval 1e-4` (16 frames) to keep 14 M-cell output manageable. |
 | `case_LES/0/nut` | Spalding wall function (needs no k). Other 0/ files unchanged. |
-| `case_LES/tools/make_cloudProperties.py` | case_G3's generator; defaults now `breakup lienKHRT`, `dispersion none`; adds `safeKHRT`/`lienKHRT` coefficient blocks. |
+| `case_LES/tools/make_cloudProperties.py` | rans/case_G3's generator; defaults now `breakup lienKHRT`, `dispersion none`; adds `safeKHRT`/`lienKHRT` coefficient blocks. |
 | `case_LES/tools/mesh_snapshots.py` | mesh pictures and numbers for the report, the same for every level: `pvbatch tools/mesh_snapshots.py . --label L1` (run automatically by `./Allrun mesh` when `pvbatch` is found) → `validation/mesh/`: side_full.png, side_nozzle.png, top_z5mm.png (coloured by cell size, mm axes), mesh_stats.txt (checkMesh numbers + cells per size class), mesh_view.pvsm (File → Load State in ParaView). |
 | `case_LES/tools/timing_summary.py` | totals, cloud share, µs per parcel per step (fit), imbalance → `validation/timing_summary.txt` (`--plot` → `timing.png`). |
 | `ganga/env.sh` | conda env `of14` (gcc/g++ 11 + sysroot with the C headers, flex, bison, make, zlib, Open MPI 4.1) + OpenFOAM-14 bashrc. Used for building and for every run. |
@@ -66,7 +66,7 @@ If `./Allrun` says "permission denied" after `git archive`, run `sh Allrun` or c
 
 ## Mesh ladder
 
-Base: case_G3's blockMesh M1 (100 mm cube, 1 mm core, graded edges, 762 k cells). Each level halves the cells inside a cylinder on the injector axis. Counts are estimates; `checkMesh` gives the real number.
+Base: rans/case_G3's blockMesh M1 (100 mm cube, 1 mm core, graded edges, 762 k cells). Each level halves the cells inside a cylinder on the injector axis. Counts are estimates; `checkMesh` gives the real number.
 
 | Level | Cylinder (radius, depth) | Finest cell | Cells (est.) | Ganga |
 |---|---|---|---|---|
@@ -95,7 +95,7 @@ Base: case_G3's blockMesh M1 (100 mm cube, 1 mm core, graded edges, 762 k cells)
 | Cd | **0.73** | **0.60** | see below |
 | Droplet sizes (Case 1) | Eq. 36 | Eq. 36 as truncated Rosin–Rammler (5.185e-13 erratum) | same |
 | Breakup | WAVE + Nagaoka–Kawamura B0, B1, CRT (+ Pilch–Erdman combination) | lienKHRT: WAVE + Eqs. 33–35 | Pilch–Erdman combination not described in enough detail to implement |
-| Ctau, msLimit, WeberLimit | not stated | 1.0, 0.2, 6 | OpenFOAM defaults except msLimit (case_G3 value) |
+| Ctau, msLimit, WeberLimit | not stated | 1.0, 0.2, 6 | OpenFOAM defaults except msLimit (rans/case_G3 value) |
 | Drag | distorted (Richter–Nikrityuk) | sphereDrag | out of scope (accepted gap) |
 | Heat transfer | own Nu correlation | Ranz–Marshall + Bird | out of scope |
 | Evaporation | Langmuir–Knudsen non-equilibrium + Hinrichs grid correction | liquidEvaporationBoil | out of scope |

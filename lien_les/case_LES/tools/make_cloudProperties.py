@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Generate constant/cloudProperties for the ECN Spray G3 LES case (lien_les/case_LES,
-OpenFOAM v14 sprayCloud + liblienSpray). Copied from case_G3/tools; LES defaults:
+OpenFOAM v14 sprayCloud + liblienSpray). Copied from rans/case_G3/tools; LES defaults:
 breakup lienKHRT (Lien Eqs. 33-35), no RANS dispersion model.
 
 All the knobs you will touch during calibration are in PARAMS below (or on the

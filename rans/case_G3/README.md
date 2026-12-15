@@ -1,20 +1,20 @@
-# ECN Spray G3 – OpenFOAM v14 baseline (rebuilt from `code/`)
+# ECN Spray G3 – OpenFOAM v14 RANS baseline (side case; main work is `../../lien_les/`)
 
 Target: Lien et al., Fuel 357 (2024) 129708 – G3 results, Figs. 11, 14, 15.
-Your original case in `../code/` is untouched.
+Rebuilt from the original first attempt `code/`, removed on 16 Dec 2026 (in git history, commit `0de791e`).
 
 ## Run
 
 ```sh
 ./Allrun smoke      # serial, ~20 steps: catches dictionary/keyword errors in a minute
 ./Allrun 4          # full run on 4 cores, then reconstruct + VTK export
-python3 ../postprocess/g3_validate.py . --label "M1 Cd0.60"
+python3 ../../postprocess/g3_validate.py . --label "M1 Cd0.60"
 ```
 
 Output goes to `validation/`: `fig11_penetration.png`, `fig14_liquid_mass_ratio.png`,
 `sim_metrics.csv`, `summary.txt` (RMSD and liquid mass ratio at end of injection).
 
-## What changed vs `code/`
+## What changed vs the first attempt (`code/`)
 
 | Item | old | new | why |
 |---|---|---|---|
@@ -67,7 +67,7 @@ the `#calc` lines in blockMeshDict, `foamToVTK -useTimeName -noInternal`.
 
 ## Open issues / to investigate later
 
-### ReitzKHRT floating point exception with small droplets (possible upstream bug → contribution)
+### ReitzKHRT floating point exception (parcel injected at rest; possible upstream bug -> contribution)
 
 **Symptom (OpenFOAM 14, build `14-7b05503f98a8`):** `foamRun` aborts with `Floating point exception`
 in `Foam::ReitzKHRT<...>::update(...)` on the **first time step**, right after the first 8 parcels
@@ -78,22 +78,36 @@ are injected.
 CLOUD_ARGS="--breakup ReitzKHRT" sh Allrun smoke
 ```
 
-**What we know (smoke-test bisection, `tools/bisect_smoke.sh`, `tools/bisect_breakup.sh`):**
-- Fails independent of KHRT constants (B0/B1/CRT = 0.55/7/0.42 *and* the defaults 0.61/55/0.1),
-  drag model (sphereDrag / distortedSphereDrag), oscillation eq. on/off, dispersion on/off.
-- Also fails with `FOAM_SIGFPE=false` → genuine NaN/inf, not just a trapped harmless FPE.
-- Same model ran fine in the old case with Rosin-Rammler 10–165 µm droplets → triggered by the
-  small injected droplets (Lien Eq. 36, 1.6–23 µm, We ≈ 15).
-- ReitzDiwakar, TAB, ETAB also crash on step 1; PilchErdman and `none` pass.
-- First injected parcels carry very little mass (flow-rate profile starts at 0).
+**Diagnosis (22-23 Nov 2026) -- supersedes the earlier "small droplets" hypothesis:**
+- **Exact location** (`FOAM_SIGFPE=1 gdb`, optimised lib, no symbols): `si_code` 7 (invalid operation)
+  on a `divsd` directly after a `sqrtsd` of x^2+y^2+z^2, followed by two more divides by the same
+  value. That is `vector trajectory = U/mag(U);` (line 310 of
+  `src/lagrangian/parcel/submodels/Spray/BreakupModel/ReitzKHRT/ReitzKHRT.C`, no guard). Registers
+  xmm6-xmm9 are all 0, so **U = (0,0,0) and the division is 0/0**.
+- `SprayParcel::calcBreakup` runs after `ParcelType::calc`, so `U` and `Urel` are the *updated*
+  values: the parcel is exactly at rest in gas at rest (`Urmag = 0`).
+- **Not droplet size.** Smoke tests: `--breakup ReitzKHRT --sizes blob` (165 um, 1e7 parcels/s)
+  **crashes**; `--breakup ReitzKHRT --parcelsPerSecond 2.5e6` with the Lien sizes **passes**. The old
+  case ran fine because at 2.5e6 parcels/s the first parcel appears after t = 0, with a nonzero speed.
+- **Likely mechanism (not measured directly):** at 1e7 parcels/s the first parcels are injected at
+  t = 0, where the rate profile is 0, so the `flowRateAndDischarge` speed is 0; the gas is at rest and
+  no gravity force acts on the parcel, so `U` stays exactly 0.
+- **Second failure expected behind the first** (read from the source, not run): with `Urmag = 0`,
+  `weGas = 0`, so `dc > d` and the `KHindex < 0.5` branch runs with `lengthScale =
+  min(lambdaKH, 2*pi*Urmag/omegaKH) = 0`, giving `d = 0` and then `nParticle = mass/massDrop` with
+  `massDrop = 0`. Assumes new parcels have `KHindex < 0.5` (not checked).
+- ReitzDiwakar, TAB and ETAB also crash on step 1, probably for the same reason (zero `U` passed in);
+  their sources were not read. PilchErdman and `none` pass (with `Urmag = 0`, `We = 0`, no breakup).
+- Constants, drag model, oscillation equation, dispersion and `FOAM_SIGFPE=false` make no difference
+  (`tools/bisect_smoke.sh`, `tools/bisect_breakup.sh`).
 
-**Suspects to check in `src/lagrangian/spray/submodels/BreakupModel/ReitzKHRT/ReitzKHRT.C`:**
-- RT branch for tiny drops: drag acceleration `Urel/tMom` is huge (~1e7–1e8 m/s²), so
-  `lambdaRT < d` already at step 1 → RT path active immediately.
-- KH mass-shedding / child-parcel branch: `ms/averageParcelMass`, `d/d0`, and the cubic solve for
-  the parent diameter (acos/cbrt/sqrt of out-of-range arguments).
-- `trajectory = U/mag(U)` and other divisions without `vSmall` guards.
+**Candidate fix (not yet built or tested):** return early at the top of `update()`:
+`if (Urmag < vSmall) return false;` (no breakup is possible without relative velocity). Guarding
+only `U/mag(U)` is not enough because of the `d = 0` branch above.
 
-**Plan:** debug build (`WM_COMPILE_OPTION=Debug`) or `Info` prints in `update()` on the failing
-parcel → find the offending expression → minimal test case (single injector, fixed 2 µm droplets,
-aachenBomb-style) → report on bugs.openfoam.org with a patch.
+**Workarounds for a run that needs KHRT:** start the injection rate profile at a small nonzero value,
+or use `--parcelsPerSecond 2.5e6`.
+
+**Next:** copy the model into a user library with the guard, build with `wmake`, confirm the smoke
+case passes, write a minimal reproduction (any parcel injected at rest into still gas), then report on
+bugs.openfoam.org with the patch. The frozen baseline uses PilchErdman and is not affected.

@@ -64,4 +64,4 @@ run log.reconstructPar reconstructPar
 run log.writeCellCentres foamPostProcess -func writeCellCentres -time 0     # writes 0/Cz used for vapour penetration
 run log.foamToVTK        foamToVTK -ascii -useTimeName -noInternal          # parcels -> VTK/lagrangian/cloud/*.vtk
 
-echo "done. Now:  python3 ../postprocess/g3_validate.py ."
+echo "done. Now:  python3 ~/btp/postprocess/g3_validate.py ."
