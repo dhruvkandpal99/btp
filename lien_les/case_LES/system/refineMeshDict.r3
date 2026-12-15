@@ -14,10 +14,12 @@ FoamFile
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-// Mesh level 3: cells inside this cylinder are halved in x, y and z -> 0.125 mm
-// cylinder radius 8 mm, from the top wall (injector) down to z = -12 mm
-// near nozzle: the 8 plumes are 2.7 mm apart at 5 mm, ~8 mm apart at 12 mm (Lien finest cell 125 um)
-// Used by Allrun (MESH_LEVEL >= 3); applied after the previous levels.
+// Mesh level 3: cells inside a cone that follows the spray are halved -> 0.125 mm
+// r = 1 mm + 1.2|z| from the injector (z = 0) to z = -12 mm (r = 15.4 mm there).
+// 1.2 = tan(50 deg): the injected outer edge (plume 35 deg + cone half-angle 15 deg),
+// so every plume stays inside; the old cylinder (r 8 mm) lost the plumes from z ~ 7-11 mm.
+// ~1.63 M cells at 0.125 mm (cylinder: 1.24 M). Cylinder version: refineMeshDict.r3.cyl
+// Used by Allrun (MESH_LEVEL >= 3; MESH_ZONES=cyl for the cylinder); applied after levels 1-2.
 
 coordinates
 {
@@ -29,10 +31,12 @@ coordinates
 
 zone
 {
-    type            cylinder;
-    point1          (0 0  0.001);
+    type            truncatedCone;
+    zoneType        cell;
+    point1          (0 0  0);
+    radius1         0.001;
     point2          (0 0 -0.012);
-    radius          0.008;
+    radius2         0.0154;
 }
 
 // ************************************************************************* //

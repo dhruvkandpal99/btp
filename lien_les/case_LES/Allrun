@@ -6,8 +6,9 @@
 #   MESH_LEVEL  finest cell   approx. cells   (estimates - checkMesh prints the real count)
 #       0        1.0 mm         0.76 M        base blockMesh only (quick tests)
 #       1        0.5 mm         3.6  M        + system/refineMeshDict.r1
-#       2        0.25 mm       13.1  M        + r2
-#       3        0.125 mm      14.2  M        + r3   (Lien: 125 um, 15 M)
+#       2        0.25 mm       13.1  M (cyl)  + r2  (cone r = 3 mm + 1.2|z| capped at 30 mm: ~2.6 M fewer 0.25 mm cells)
+#       3        0.125 mm      14.2  M (cyl)  + r3  (cone r = 1 mm + 1.2|z| to z = -12 mm: ~0.4 M more 0.125 mm cells)
+#                                               (Lien: 125 um, 15 M; cone totals not yet measured: run "mesh" + checkMesh)
 #
 #   ./Allrun 48       full run on 48 MPI ranks (sets numberOfSubdomains itself)
 #   ./Allrun smoke    serial, 2 us, catches dictionary/library errors (use MESH_LEVEL=0)
@@ -15,6 +16,7 @@
 #
 #   CLOUD_ARGS="..."  flags for tools/make_cloudProperties.py, e.g. --parcelsPerSecond 5e7
 #   KEEP_CLOUD=1      keep constant/cloudProperties as it is
+#   MESH_ZONES=cyl    levels 2-3 with the old cylinders (default cone, following the spray)
 #   SEED=2            random seed for the spray (timedClouds seed; default 0 = stock, identical repeats)
 #   SGS=WALE          LES sub-grid model (default Smagorinsky; also dynamicLagrangianSI)
 #   LOAD_BALANCE=1    run-time load balancing (constant/dynamicMeshDict). Default OFF: at level 1
@@ -49,12 +51,15 @@ if [ -n "${SGS:-}" ]; then
 fi
 echo "LES sub-grid model: $(foamDictionary -entry LES/model -value constant/momentumTransport)"
 
-# ---- mesh: 1 mm base + nested cylinders, each halving the cell size ----
+# ---- mesh: 1 mm base + nested zones, each halving the cell size (levels 2-3: spray-following cones; MESH_ZONES=cyl for the old cylinders) ----
 run log.blockMesh blockMesh
 OVW=""; refineMesh -help 2>/dev/null | grep -q -- "-overwrite" && OVW="-overwrite"
 i=1
 while [ "$i" -le "$LEVEL" ]; do
-    cp system/refineMeshDict.r$i system/refineMeshDict
+    f=system/refineMeshDict.r$i
+    [ "${MESH_ZONES:-cone}" = "cyl" ] && [ -f "$f.cyl" ] && f=$f.cyl
+    echo "mesh level $i: $f"
+    cp "$f" system/refineMeshDict
     run log.refineMesh.r$i refineMesh $OVW
     i=$((i + 1))
 done

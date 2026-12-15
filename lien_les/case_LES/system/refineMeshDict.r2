@@ -14,10 +14,12 @@ FoamFile
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-// Mesh level 2: cells inside this cylinder are halved in x, y and z -> 0.25 mm
-// cylinder radius 30 mm, from the top wall (injector) down to z = -60 mm
-// spray body: ECN liquid width ~46 mm at z = 25 mm, ~60-66 mm at 35 mm
-// Used by Allrun (MESH_LEVEL >= 2); applied after the previous levels.
+// Mesh level 2: cells inside a cone that follows the spray, capped by a cylinder, are halved -> 0.25 mm
+// r = 3 mm + 1.2|z| from the injector to z = -22.5 mm, where it reaches r = 30 mm;
+// below that a cylinder r 30 mm down to z = -60 mm (same as the old level-2 cylinder).
+// 1.2 = tan(50 deg), the injected outer edge; the cone contains the level-3 cone with 2 mm margin.
+// ~8.3 M cells at 0.25 mm (cylinder r 30 mm all the way: 10.9 M). Cylinder version: refineMeshDict.r2.cyl
+// Used by Allrun (MESH_LEVEL >= 2; MESH_ZONES=cyl for the cylinder); applied after level 1.
 
 coordinates
 {
@@ -29,10 +31,27 @@ coordinates
 
 zone
 {
-    type            cylinder;
-    point1          (0 0  0.001);
-    point2          (0 0 -0.06);
-    radius          0.03;
+    type            union;
+    zoneType        cell;
+
+    nearCone
+    {
+        type            truncatedCone;
+        zoneType        cell;
+        point1          (0 0  0);
+        radius1         0.003;
+        point2          (0 0 -0.0225);
+        radius2         0.030;
+    }
+
+    farCylinder
+    {
+        type            cylinder;
+        zoneType        cell;
+        point1          (0 0 -0.0225);
+        point2          (0 0 -0.060);
+        radius          0.030;
+    }
 }
 
 // ************************************************************************* //
