@@ -24,6 +24,8 @@
 #   DISTRIBUTOR=ptscotch   force the balancing method (default: first installed of zoltan ptscotch parMetis)
 #   END_TIME=5e-5     stop early (short parallel tests, e.g. of the load balancing)
 #   WRITE_INTERVAL=5e-5   write fields more often (default 1e-4)
+#   DICT_SET="constant/physicalProperties:thermoType/energy=sensibleInternalEnergy;system/fvSolution:PIMPLE/nOuterCorrectors=3"
+#                     set any dictionary entries just before the run (solver tests)
 #   CLOUD=off         gas only, no spray (diagnostics; removes the clouds fvModel and cloudInfo)
 #   MPIRUN_FLAGS="--bind-to core"   extra mpirun options (set by ganga/run_les.sh)
 cd "$(dirname "$0")" || exit 1
@@ -144,6 +146,15 @@ fi
     && echo "endTime set to $END_TIME (short test)"
 [ -n "${WRITE_INTERVAL:-}" ] && foamDictionary -entry writeInterval -set "$WRITE_INTERVAL" system/controlDict > /dev/null \
     && echo "writeInterval set to $WRITE_INTERVAL"
+# DICT_SET="file:entry=value;file:entry=value"  any dictionary entry, set just before the run (solver tests)
+if [ -n "${DICT_SET:-}" ]; then
+    echo "$DICT_SET" | tr ';' '\n' | while IFS= read -r item; do
+        [ -z "$item" ] && continue
+        f=${item%%:*}; rest=${item#*:}; entry=${rest%%=*}; value=${rest#*=}
+        foamDictionary -entry "$entry" -set "$value" "$f" > /dev/null || { echo "DICT_SET failed: $item"; exit 1; }
+        echo "DICT_SET: $f  $entry = $(foamDictionary -entry "$entry" -value "$f")"
+    done || exit 1
+fi
 run log.decomposePar decomposePar -force
 echo "running: mpirun ${MPIRUN_FLAGS:-} -np $NP foamRun -parallel  > log.foamRun"
 mpirun ${MPIRUN_FLAGS:-} -np "$NP" foamRun -parallel > log.foamRun 2>&1 \
