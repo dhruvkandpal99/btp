@@ -23,6 +23,8 @@
 #                     it made the first 0.3 ms 31 % slower (lb_test_L1z, 12 Dec 2026)
 #   DISTRIBUTOR=ptscotch   force the balancing method (default: first installed of zoltan ptscotch parMetis)
 #   END_TIME=5e-5     stop early (short parallel tests, e.g. of the load balancing)
+#   WRITE_INTERVAL=5e-5   write fields more often (default 1e-4)
+#   CLOUD=off         gas only, no spray (diagnostics; removes the clouds fvModel and cloudInfo)
 #   MPIRUN_FLAGS="--bind-to core"   extra mpirun options (set by ganga/run_les.sh)
 cd "$(dirname "$0")" || exit 1
 
@@ -44,8 +46,15 @@ if [ "${KEEP_CLOUD:-0}" != "1" ]; then
     python3 tools/make_cloudProperties.py ${CLOUD_ARGS:-} || exit 1
 fi
 
-foamDictionary -entry clouds/seed -set "${SEED:-0}" constant/fvModels > /dev/null || exit 1
-echo "spray random seed: ${SEED:-0}"
+if [ "${CLOUD:-on}" = "off" ]; then
+    # gas only: same mesh, schemes and ambient, no spray (diagnostics, cost of the gas solve)
+    foamDictionary -entry clouds -remove constant/fvModels > /dev/null || exit 1
+    foamDictionary -entry functions/cloudInfo -remove system/controlDict > /dev/null || exit 1
+    echo "spray OFF (CLOUD=off): no clouds fvModel, no cloudInfo"
+else
+    foamDictionary -entry clouds/seed -set "${SEED:-0}" constant/fvModels > /dev/null || exit 1
+    echo "spray random seed: ${SEED:-0}"
+fi
 if [ -n "${SGS:-}" ]; then
     foamDictionary -entry LES/model -set "$SGS" constant/momentumTransport > /dev/null || exit 1
 fi
@@ -133,6 +142,8 @@ else
 fi
 [ -n "${END_TIME:-}" ] && foamDictionary -entry endTime -set "$END_TIME" system/controlDict > /dev/null \
     && echo "endTime set to $END_TIME (short test)"
+[ -n "${WRITE_INTERVAL:-}" ] && foamDictionary -entry writeInterval -set "$WRITE_INTERVAL" system/controlDict > /dev/null \
+    && echo "writeInterval set to $WRITE_INTERVAL"
 run log.decomposePar decomposePar -force
 echo "running: mpirun ${MPIRUN_FLAGS:-} -np $NP foamRun -parallel  > log.foamRun"
 mpirun ${MPIRUN_FLAGS:-} -np "$NP" foamRun -parallel > log.foamRun 2>&1 \
