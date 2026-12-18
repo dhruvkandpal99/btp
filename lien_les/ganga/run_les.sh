@@ -22,7 +22,12 @@ cd "$SLURM_SUBMIT_DIR" || exit 1
 
 export MESH_LEVEL=${MESH_LEVEL:-1}
 export MPIRUN_FLAGS="--bind-to core"
+# Between nodes: force UCX on the InfiniBand card. Without this, Open MPI (conda, 4.1.6) silently
+# fell back to TCP: 3-node test 14.1 s/step vs 0.355 s with UCX (18 Dec 2026, mn_test / mn_test_ucx).
+export OMPI_MCA_pml=${OMPI_MCA_pml:-ucx}
+export UCX_NET_DEVICES=${UCX_NET_DEVICES:-mlx5_0:1}
 
 echo "job $SLURM_JOB_ID  nodes $SLURM_JOB_NODELIST  ranks $SLURM_NTASKS  MESH_LEVEL $MESH_LEVEL"
 echo "CLOUD_ARGS: ${CLOUD_ARGS:-<defaults>}"
+echo "MPI: pml=$OMPI_MCA_pml  UCX_NET_DEVICES=$UCX_NET_DEVICES"
 ./Allrun "${RUN_MODE:-$SLURM_NTASKS}"

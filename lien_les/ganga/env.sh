@@ -19,7 +19,8 @@ export LIBRARY_PATH="$CONDA_PREFIX/lib"                 # libz, libmpi when link
 export LD_LIBRARY_PATH="$CONDA_PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"  # and when running
 
 # Open MPI: the old "openib" InfiniBand driver fails on Ganga's Mellanox mlx5
-# cards (harmless warning); switch it off. Between nodes Open MPI uses UCX.
+# cards (harmless warning); switch it off. Between nodes Open MPI must be told to use UCX
+# (OMPI_MCA_pml=ucx, set in run_les.sh); otherwise it silently falls back to slow TCP.
 export OMPI_MCA_btl='^openib'
 
 if [ -r "$HOME/OpenFOAM/OpenFOAM-14/etc/bashrc" ]; then
