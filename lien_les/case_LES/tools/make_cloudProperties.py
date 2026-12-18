@@ -39,12 +39,12 @@ PARAMS = dict(
     #   pressureDrivenVelocity: U = sqrt(2*(Pinj - pAmb)/rho), constant from the start (Bernoulli, no losses);
     #     OpenFOAM has no loss factor there, so Pinj is lowered to give Cv * ideal speed:
     #     Pinj = pAmb + Cv^2 * (pInj - pAmb).  Cv 0.85: 145 bar -> about 211 m/s (ideal 249 m/s at 200 bar)
-    flowType="flowRateAndDischarge",
+    flowType="pressureDrivenVelocity",   # frozen 18 Dec 2026 (was flowRateAndDischarge)
     pInj=200.0e5,          # injection pressure [Pa] (ECN Spray G)
     pAmb=1.0e5,            # chamber pressure [Pa] (G3)
     Cv=0.85,               # velocity coefficient for pressureDrivenVelocity
     plumeAngle=35.0,       # plume direction from injector axis [deg]  (Lien Table 3)
-    thetaOuter=15.0,       # cone HALF-angle per plume [deg] (Lien: 30 deg full cone)
+    thetaOuter=10.0,       # cone HALF-angle per plume [deg]; frozen 18 Dec 2026 (C6; was 15 = Lien 30 deg full cone)
     phi0=22.5,             # azimuth of first plume [deg]
     holeRadius=0.5e-3,     # radial position of hole exits [m]
     tipZ=-0.5e-3,          # axial position of hole exits [m] (just inside first cell row)

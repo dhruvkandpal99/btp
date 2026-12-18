@@ -18,7 +18,9 @@ FoamFile
 
 ddtSchemes
 {
-    default         backward;
+    // Euler (18 Dec 2026): backward with one outer corrector fails on the axis from ~0.35 ms
+    // (energy lost, 200 K floor); backward + internal energy from ~0.7 ms. See the handover Run log, 17-18 Dec.
+    default         Euler;
 }
 
 gradSchemes
