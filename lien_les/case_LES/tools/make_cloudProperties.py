@@ -44,8 +44,8 @@ PARAMS = dict(
     pAmb=1.0e5,            # chamber pressure [Pa] (G3)
     Cv=0.85,               # velocity coefficient for pressureDrivenVelocity
     plumeAngle=35.0,       # plume direction from injector axis [deg]  (Lien Table 3)
-    thetaOuter=15.0,       # cone HALF-angle per plume [deg] (Lien: 30 deg full cone). 20 Dec 2026: 15 on the converged
-                           # level-2 mesh (10 only matched ECN on the coarse level-1 mesh; see handover Run log 20 Dec)
+    thetaOuter=15.0,       # cone HALF-angle per plume [deg] (Lien: 30 deg full cone). 20 Dec 2026: 15 on the level-2
+                           # mesh (10 only matched ECN on the coarse level-1 mesh; see handover Run log 20 Dec)
     phi0=22.5,             # azimuth of first plume [deg]
     holeRadius=0.5e-3,     # radial position of hole exits [m]
     tipZ=-0.5e-3,          # axial position of hole exits [m] (just inside first cell row)

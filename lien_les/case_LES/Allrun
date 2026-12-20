@@ -17,6 +17,8 @@
 #   CLOUD_ARGS="..."  flags for tools/make_cloudProperties.py, e.g. --parcelsPerSecond 5e7
 #   KEEP_CLOUD=1      keep constant/cloudProperties as it is
 #   MESH_ZONES=cyl    levels 2-3 with the old cylinders (default cone, following the spray)
+#   MESH_ZONES=big    level 2 zone over the whole spray: cone to r 36 mm, then cylinder r 36 mm to z = -78 mm
+#                     (~17 M cells at level 2). Any MESH_ZONES=<x> uses system/refineMeshDict.r<i>.<x> where it exists
 #   SEED=2            random seed for the spray (timedClouds seed; default 0 = stock, identical repeats)
 #   SGS=WALE          LES sub-grid model (default Smagorinsky; also dynamicLagrangianSI)
 #   LOAD_BALANCE=1    run-time load balancing (constant/dynamicMeshDict). Default OFF: at level 1
@@ -64,11 +66,14 @@ echo "LES sub-grid model: $(foamDictionary -entry LES/model -value constant/mome
 
 # ---- mesh: 1 mm base + nested zones, each halving the cell size (levels 2-3: spray-following cones; MESH_ZONES=cyl for the old cylinders) ----
 run log.blockMesh blockMesh
+if [ "${MESH_ZONES:-cone}" != "cone" ] && ! ls system/refineMeshDict.r*."$MESH_ZONES" > /dev/null 2>&1; then
+    echo "MESH_ZONES=$MESH_ZONES: no system/refineMeshDict.r*.$MESH_ZONES"; exit 1
+fi
 OVW=""; refineMesh -help 2>/dev/null | grep -q -- "-overwrite" && OVW="-overwrite"
 i=1
 while [ "$i" -le "$LEVEL" ]; do
     f=system/refineMeshDict.r$i
-    [ "${MESH_ZONES:-cone}" = "cyl" ] && [ -f "$f.cyl" ] && f=$f.cyl
+    [ "${MESH_ZONES:-cone}" != "cone" ] && [ -f "$f.$MESH_ZONES" ] && f=$f.$MESH_ZONES
     echo "mesh level $i: $f"
     cp "$f" system/refineMeshDict
     run log.refineMesh.r$i refineMesh $OVW
