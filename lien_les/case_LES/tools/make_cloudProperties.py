@@ -70,6 +70,7 @@ PARAMS = dict(
 
     evaporation="liquidEvaporationBoil",   # liquidEvaporationBoil (stock) | spaldingEvaporation (liblienSpray: Spalding B_M,
                                            # Lien Eqs. 13-14 / Knudsen 2015 Eqs. 22-24, diffusivity at the cell pressure)
+                                           # | liquidEvaporationBoilPc (liblienSpray: stock + only that pressure fix)
 
     # ---- initial droplet size ----
     sizes="lien",          # "lien" (Case 1), "lienTable" (exact tabulated CDF), "blob" (Case 2)
@@ -302,6 +303,13 @@ subModels
         activeLiquids       ( IC8H18 );
     }}
 
+    // stock model with only the pressure fix in the Schmidt number (liblienSpray)
+    liquidEvaporationBoilPc
+    {{
+        enthalpyTransfer    enthalpyDifference;
+        activeLiquids       ( IC8H18 );
+    }}
+
     spaldingEvaporation
     {{
         enthalpyTransfer    enthalpyDifference;
@@ -395,8 +403,9 @@ if __name__ == "__main__":
     a = vars(ap.parse_args())
     if a["bird"] not in ("on", "off"):
         ap.error("--bird must be on or off")
-    if a["evaporation"] not in ("liquidEvaporationBoil", "spaldingEvaporation"):
-        ap.error("--evaporation must be liquidEvaporationBoil or spaldingEvaporation")
+    evap_models = ("liquidEvaporationBoil", "liquidEvaporationBoilPc", "spaldingEvaporation")
+    if a["evaporation"] not in evap_models:
+        ap.error("--evaporation must be one of " + ", ".join(evap_models))
     if a["breakup"] == "lienKHRT" and any(a[k] != PARAMS[k] for k in ("B0", "B1", "CRT")):
         ap.error("lienKHRT computes B0, B1 and CRT per parcel (Lien Eqs. 33-35) and ignores --B0/--B1/--CRT;"
                  " use --breakup safeKHRT for fixed constants")
