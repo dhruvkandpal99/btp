@@ -12,7 +12,7 @@
 source "$HOME/btp/lien_les/ganga/env.sh"
 cd "$SLURM_SUBMIT_DIR" || exit 1
 run=$(basename "$PWD"); mkdir -p validation
-[ -f 0/V ] || [ -f 0/V.gz ] || foamPostProcess -func writeCellVolumes -time 0 > log.writeCellVolumes 2>&1
-python3 ~/btp/postprocess/energy_check.py . | tee validation/energy_check.csv
+ls 0/Vc 0/Vc.gz 2>/dev/null | grep -q . || foamPostProcess -func writeCellVolumes -time 0 > log.writeCellVolumes 2>&1
+python3 ~/btp/postprocess/energy_check.py . 2>&1 | tee validation/energy_check.csv
 python3 ~/btp/postprocess/g3_validate.py . --label "$run" --sigma "${SIGMA:-0.25}"
 python3 tools/timing_summary.py .

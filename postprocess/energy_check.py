@@ -4,8 +4,8 @@ Energy check of a finished LES run (closed box: nothing should cool or lose pres
 
     python3 energy_check.py <case> [--pmin 0.99] [--tcold 250]
 
-Reads p and T of every written time and the cell volumes 0/V (foamPostProcess -func
-writeCellVolumes -time 0). Prints, per time, the volume-average pressure and temperature,
+Reads p and T of every written time and the cell volumes 0/Vc (foamPostProcess
+-func writeCellVolumes -time 0; OpenFOAM v14 names the file Vc, older versions V). Prints, per time, the volume-average pressure and temperature,
 the highest pressure, the coldest cell and the number of cells below --tcold.
 PASS = every volume-average pressure >= pmin bar, no cell below tcold, and written fields
 up to at least 1.5 ms. Exit code 0 = PASS, 1 = FAIL. Needs only numpy.
@@ -40,9 +40,11 @@ ap.add_argument("--tcold", type=float, default=250.0, help="cells below this tem
 ap.add_argument("--tend", type=float, default=1.5, help="fields must reach this time [ms]")
 a = ap.parse_args()
 
-V = field(a.case, "0", "V")
+V = field(a.case, "0", "Vc")
 if V is None:
-    sys.exit("no 0/V: run  foamPostProcess -func writeCellVolumes -time 0  first")
+    V = field(a.case, "0", "V")
+if V is None:
+    sys.exit("FAIL: not checked, no 0/Vc: run  foamPostProcess -func writeCellVolumes -time 0  first")
 times = sorted((d for d in os.listdir(a.case) if re.fullmatch(r"[0-9.eE+-]+", d)
                 and re.search(r"\d", d) and float(d) > 0), key=float)
 print("time_ms,p_mean_bar,T_mean_K,p_max_bar,T_min_K,cells_below_%gK" % a.tcold)

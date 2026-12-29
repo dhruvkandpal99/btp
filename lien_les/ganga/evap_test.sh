@@ -93,7 +93,7 @@ for m in $VARIANTS; do
     if [ "${KEEP_FIELDS:-0}" != 1 ]; then
         rm -rf processor* VTK constant/polyMesh log.foamRun.gz
         for t in [0-9]*; do [ -d "$t" ] && [ "$t" != 0 ] && rm -rf "$t"; done
-        rm -f 0/C 0/C.gz 0/Cx* 0/Cy* 0/Cz* 0/V 0/V.gz
+        rm -f 0/C 0/C.gz 0/Cx* 0/Cy* 0/Cz* 0/Vc 0/Vc.gz
     fi
     done_runs="$done_runs $r"
     cd "$RUNS" || exit 1
