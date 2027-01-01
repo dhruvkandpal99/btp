@@ -32,8 +32,9 @@ stop() { echo "STOP: $*"; exit 1; }
 # ---- 0. checks before spending any time ----
 other=$(squeue -h -u "$USER" -t R,CG -o %A | grep -vx "$SLURM_JOB_ID" | tr '\n' ' ')
 [ -n "$other" ] && stop "other jobs of yours are running ($other): the rebuild would break them"
-git --git-dir="$REPO/.git" show HEAD:lien_les/case_LES/tools/make_cloudProperties.py \
-    | grep -q liquidEvaporationBoilPc || stop "repo not up to date: commit + push on the Mac, then git pull here"
+# (no git on Ganga's compute nodes, 1 Jan 2027: look at the pulled files themselves)
+grep -q liquidEvaporationBoilPc "$REPO/lien_les/case_LES/tools/make_cloudProperties.py" \
+    && grep -q liquidEvaporationBoilPc "$REPO/lien_les/lib/lienSpray/generate.py" || stop "repo not up to date: commit + push on the Mac, then git pull here"
 # free quota: lfs quota prints "path usedKB[*] quotaKB limitKB ..."
 q=$(lfs quota -q -u "$USER" /scratch 2>/dev/null | tr '\n' ' ')
 free=$(echo "$q" | awk '{gsub(/\*/,""); lim = ($3 > 0 ? $3 : $4); if (lim > 0) printf "%d", (lim - $2)/1048576}')
